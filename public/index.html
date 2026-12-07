@@ -19,7 +19,8 @@
   /* Landing */
   #landing{max-width:420px;margin:6vh auto;padding:20px}
   .brand{font-size:34px;font-weight:800;text-align:center;margin-bottom:4px} .brand span{color:var(--gold)}
-  .sub{text-align:center;color:var(--muted);margin-bottom:22px;font-size:14px}
+  .sub{text-align:center;color:var(--muted);margin-bottom:12px;font-size:14px}
+  .sub-actions{text-align:center;margin-bottom:14px}
   .card-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
   details summary{cursor:pointer;color:var(--muted);font-size:14px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -33,9 +34,20 @@
   .felt{position:absolute;inset:12% 10%;border-radius:50%;background:radial-gradient(ellipse at center,#2a9a63 0%,#1a6b44 60%,#124a30 100%);border:10px solid #5a3b1e;box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.5)}
   .center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
   .pot{font-size:28px;font-weight:800;color:var(--gold)} .stake{font-size:13px;color:#d8f0e3}
-  .seat{position:absolute;transform:translate(-50%,-50%);width:150px;text-align:center;background:rgba(18,20,26,.92);border:2px solid var(--line);border-radius:14px;padding:7px}
-  .seat.turn{border-color:var(--gold);box-shadow:0 0 18px rgba(242,193,78,.55)}
-  .seat.folded{opacity:.45} .seat.me{border-color:var(--blue)} .seat.winner{border-color:#41d18b;box-shadow:0 0 20px rgba(65,209,139,.6)}
+  .seat{position:absolute;transform:translate(-50%,-50%);width:154px;text-align:center;background:rgba(18,20,26,.92);border:2px solid var(--line);border-radius:14px;padding:7px;transition:transform .2s,border-color .2s,box-shadow .2s;user-select:none}
+  .seat.other{cursor:pointer}
+  .seat.other:hover{border-color:#667491;transform:translate(-50%,-50%) scale(1.03)}
+  .seat.turn{border-color:var(--gold);box-shadow:0 0 22px rgba(242,193,78,.7),0 0 42px rgba(242,193,78,.28);transform:translate(-50%,-50%) scale(1.06);animation:turnPulse 1.4s ease-in-out infinite;z-index:3}
+  @keyframes turnPulse{0%,100%{box-shadow:0 0 18px rgba(242,193,78,.6),0 0 36px rgba(242,193,78,.22)}50%{box-shadow:0 0 28px rgba(242,193,78,.95),0 0 54px rgba(242,193,78,.42)}}
+  .turn-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--gold);color:#14161c;font-size:10px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .turn-badge.me-turn{background:linear-gradient(90deg,#ffd86b,#f2a93b);animation:badgeBounce .9s ease-in-out infinite}
+  @keyframes badgeBounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
+  .seat-timer{height:4px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden;margin-top:5px}
+  .seat-timer-fill{height:100%;background:var(--gold);width:100%;transition:width .25s linear,background .25s}
+  .seat-timer-fill.low{background:var(--red)}
+  .throw-hint{position:absolute;top:5px;right:7px;font-size:12px;opacity:.45;transition:opacity .15s,transform .15s}
+  .seat.other:hover .throw-hint{opacity:1;transform:scale(1.18)}
+  .seat.folded{opacity:.45} .seat.me{border-color:var(--blue)} .seat.me.turn{border-color:var(--gold)} .seat.winner{border-color:#41d18b;box-shadow:0 0 20px rgba(65,209,139,.6)}
   .seat .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .seat .meta{font-size:12px;color:var(--muted)}
   .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;background:#333a48;margin:2px 1px;color:#cfd6e2}
@@ -45,9 +57,60 @@
   .c.r{color:#d0202a} .c.back{background:repeating-linear-gradient(45deg,#8b1d2c 0 4px,#a8283a 4px 8px);border:2px solid #fff}
   .big .c{width:64px;height:90px;font-size:24px;border-radius:9px}
   .handname{font-size:11px;color:var(--gold)}
-  .mine{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+  .turn-chip{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(15,17,21,.75);border:1px solid rgba(255,255,255,.15);color:#e9ecf1}
+  .turn-chip.my{background:rgba(242,193,78,.2);border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(242,193,78,.25)}
+  .mine{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px;padding:10px 14px;border-radius:16px;border:1px solid transparent;transition:border-color .25s,box-shadow .25s,background .25s}
+  .mine.my-turn{background:rgba(242,193,78,.06);border-color:rgba(242,193,78,.45);box-shadow:0 0 24px rgba(242,193,78,.14)}
   .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .timer{font-size:13px;color:var(--gold);min-height:18px}
+  .timer-wrap{display:flex;align-items:center;gap:8px;min-height:20px}
+  .timer{font-size:13px;color:var(--gold);font-weight:700}
+  .timer-bar{width:120px;height:6px;background:#262b36;border-radius:999px;overflow:hidden}
+  .timer-bar-fill{height:100%;background:var(--gold);width:100%;transition:width .25s linear,background .25s}
+  .timer-bar-fill.low{background:var(--red)}
+  .react-bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;margin-top:4px;padding:6px 10px;background:rgba(24,27,34,.85);border:1px solid var(--line);border-radius:999px}
+  .react-btn{background:transparent;border:0;padding:3px 6px;font-size:18px;line-height:1;border-radius:8px;cursor:pointer;transition:transform .12s,background .12s}
+  .react-btn:hover{transform:scale(1.28);background:rgba(255,255,255,.1);filter:none}
+  .react-hint{font-size:11px;color:var(--muted);padding-left:6px;border-left:1px solid var(--line);margin-left:2px}
+  .throw-menu{position:absolute;z-index:20;background:rgba(20,23,30,.98);border:1px solid var(--gold);border-radius:14px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.65);transform:translate(-50%,-105%);min-width:190px;text-align:center}
+  .throw-menu-title{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .throw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .throw-opt{background:#232834;border:0;border-radius:8px;padding:6px;font-size:20px;line-height:1;cursor:pointer}
+  .throw-opt:hover{background:#343c4e;transform:scale(1.12);filter:none}
+  .react-float{position:absolute;z-index:15;pointer-events:none;font-size:32px;transform:translate(-50%,-50%);animation:floatUp 2.1s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-20%) scale(.4)}18%{opacity:1;transform:translate(-50%,-65%) scale(1.22)}32%{transform:translate(-50%,-75%) scale(1)}80%{opacity:1;transform:translate(-50%,-115%) scale(1)}100%{opacity:0;transform:translate(-50%,-145%) scale(.85)}}
+  .throw-proj{position:absolute;z-index:18;pointer-events:none;font-size:30px;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+  .react-impact{position:absolute;z-index:16;pointer-events:none;transform:translate(-50%,-50%);text-align:center;animation:impactPop 1.8s ease-out forwards}
+  .react-impact .em{font-size:38px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.65))}
+  .react-impact .who{font-size:10px;font-weight:700;background:rgba(15,17,21,.88);color:#fff;padding:1px 6px;border-radius:999px;margin-top:2px;white-space:nowrap}
+  @keyframes impactPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-65%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(.9)}}
+  .seat.hit-splat{animation:seatShake .42s ease-in-out}
+  @keyframes seatShake{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(-54%,-48%) rotate(-4deg)}40%{transform:translate(-46%,-52%) rotate(4deg)}60%{transform:translate(-53%,-50%) rotate(-3deg)}80%{transform:translate(-48%,-50%) rotate(2deg)}}
+  .splat-ring{position:absolute;z-index:14;pointer-events:none;width:76px;height:76px;border-radius:50%;transform:translate(-50%,-50%);border:4px solid rgba(229,72,77,.85);background:radial-gradient(circle,rgba(229,72,77,.35),transparent 70%);animation:splatRing .65s ease-out forwards}
+  .splat-ring.good{border-color:rgba(242,193,78,.9);background:radial-gradient(circle,rgba(242,193,78,.35),transparent 70%)}
+  @keyframes splatRing{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}}
+  /* Rules Modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(8,10,14,.76);backdrop-filter:blur(4px);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:680px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.65);overflow:hidden}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);background:#14171d}
+  .modal-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+  .modal-close{background:#262b36;border:0;color:var(--text);width:32px;height:32px;border-radius:9px;font-size:18px;line-height:1;padding:0}
+  .tabs{display:flex;gap:6px;padding:10px 18px 0;border-bottom:1px solid var(--line);background:#14171d;flex-wrap:wrap}
+  .tab{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:8px 8px 0 0;padding:8px 12px;font-size:13px;color:var(--muted)}
+  .tab.active{color:var(--gold);border-bottom-color:var(--gold);background:rgba(242,193,78,.08)}
+  .modal-body{padding:16px 18px;overflow:auto;font-size:13.5px;line-height:1.55;color:#d6dce6}
+  .rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+  .rule-card{background:#12151b;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .rule-card h4{margin:0 0 6px;color:var(--gold);font-size:13.5px}
+  .rank-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;background:#12151b;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+  .rank-info{flex:1}
+  .rank-title{font-weight:700;color:var(--text);font-size:14px}
+  .rank-title span{color:var(--gold);margin-right:6px}
+  .rank-desc{font-size:12px;color:var(--muted);margin-top:2px}
+  .mini-cards{display:flex;gap:4px;flex-shrink:0}
+  .mini-cards .c{width:34px;height:46px;font-size:13px}
+  .stake-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+  .stake-table th,.stake-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+  .stake-table th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
   .banner{background:#20263a;border:1px solid #344063;border-radius:12px;padding:10px 14px;text-align:center;margin:8px auto;max-width:620px}
   aside{display:flex;flex-direction:column;gap:12px}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -57,8 +120,7 @@
   .log,.chat{max-height:180px;overflow:auto;font-size:12.5px;color:#cfd6e2} .log div,.chat div{padding:2px 0}
   .chat b{color:var(--gold)} .row{display:flex;gap:6px;margin-top:8px}
   .keybox{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:.08em;color:var(--gold)}
-  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--red);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
-  .rules{font-size:12.5px;color:#cfd6e2;line-height:1.5} .rules ol{padding-left:18px;margin:4px 0}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--red);padding:10px 16px;border-radius:10px;font-weight:600;z-index:60;max-width:90vw}
 </style>
 </head>
 <body>
@@ -67,6 +129,7 @@
 <div id="landing" class="hidden">
   <div class="brand">Teen <span>Patti</span></div>
   <div class="sub">Private table · invite key required · play chips only</div>
+  <div class="sub-actions"><button class="sm" id="landingRulesBtn">📖 How to Play &amp; Rules</button></div>
 
   <div class="card-box">
     <label>Your name</label><input id="jName" maxlength="16" placeholder="e.g. Suman">
@@ -99,22 +162,34 @@
       <span class="pill" id="lockPill"></span>
       <span class="pill" id="conn">●</span>
       <span style="flex:1"></span>
-      <button class="sm" id="rulesBtn">Rules</button>
+      <button class="sm" id="rulesBtn">📖 Rules</button>
       <button class="sm red" id="leaveBtn">Leave</button>
     </header>
 
     <div class="table-wrap" id="tableWrap">
       <div class="felt"></div>
-      <div class="center"><div class="pot" id="pot">0</div><div class="stake" id="stake"></div></div>
+      <div class="center">
+        <div class="pot" id="pot">0</div>
+        <div class="stake" id="stake"></div>
+        <div class="turn-chip hidden" id="turnChip"></div>
+      </div>
+      <div class="throw-menu hidden" id="throwMenu">
+        <div class="throw-menu-title" id="throwMenuTitle">Throw at player</div>
+        <div class="throw-grid" id="throwGrid"></div>
+      </div>
     </div>
 
     <div id="banner" class="banner hidden"></div>
 
-    <div class="mine">
+    <div class="mine" id="mineBox">
       <div class="cards big" id="myCards"></div>
       <div class="handname" id="myHand" style="font-size:14px"></div>
-      <div class="timer" id="timer"></div>
+      <div class="timer-wrap" id="timerWrap">
+        <div class="timer" id="timer"></div>
+        <div class="timer-bar hidden" id="timerBar"><div class="timer-bar-fill" id="timerBarFill"></div></div>
+      </div>
       <div class="actions" id="actions"></div>
+      <div class="react-bar" id="reactBar"></div>
     </div>
   </main>
 
@@ -145,17 +220,104 @@
     <div class="panel"><h3>Chat</h3><div class="chat" id="chat"></div>
       <div class="row"><input id="chatIn" maxlength="200" placeholder="Say something…"><button class="sm" id="chatSend">Send</button></div>
     </div>
-    <div class="panel hidden rules" id="rules"><h3>House rules</h3>
-      <ol>
-        <li>Everyone pays the <b>boot</b>; 3 cards each.</li>
-        <li><b>Blind</b> players bet 1× stake (raise = 2×). <b>Seen</b> players chaal 2× stake (raise = 4×). A raise doubles the stake.</li>
-        <li><b>Show</b>: only when 2 players remain; costs your current bet. On a tie, the player who asked loses.</li>
-        <li><b>Side show</b>: seen player asks the previous seen player (3+ left). Loser packs; tie → requester packs. The other player may deny.</li>
-        <li>Pot limit (if set) forces a showdown of everyone left.</li>
-        <li>Ranking: Trail &gt; Pure sequence &gt; Sequence &gt; Colour &gt; Pair &gt; High card. A-K-Q is the top sequence, A-2-3 second.</li>
-      </ol>
-    </div>
   </aside>
+</div>
+
+<!-- ===================== RULES MODAL ===================== -->
+<div id="rulesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Teen Patti Rules">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🃏 Teen Patti — House Rules</h2>
+      <button class="modal-close" id="rulesClose" aria-label="Close rules">×</button>
+    </div>
+    <div class="tabs" id="rulesTabs">
+      <button class="tab active" data-tab="overview">📖 How to Play</button>
+      <button class="tab" data-tab="ranks">🏆 Hand Rankings</button>
+      <button class="tab" data-tab="betting">💰 Betting &amp; Show</button>
+    </div>
+    <div class="modal-body" id="rulesBody">
+      <div data-pane="overview">
+        <div class="rule-grid">
+          <div class="rule-card">
+            <h4>1. Boot &amp; Deal</h4>
+            Every connected player with enough chips posts the <b>Boot</b> into the pot and receives <b>3 cards</b> face down. The <b>Dealer (D)</b> button rotates clockwise each hand.
+          </div>
+          <div class="rule-card">
+            <h4>2. Blind vs. Seen</h4>
+            You start <b>Blind</b> (cards hidden). You can bet Blind for <b>1×</b> stake, or click <b>👀 See cards</b> anytime on your turn or before to become <b>Seen</b> (bets cost <b>2×</b>).
+          </div>
+          <div class="rule-card">
+            <h4>3. Turn Timer &amp; Pack</h4>
+            On your chance, act before the timer runs out or you automatically <b>Pack</b> (fold). Packing forfeits chips already in the pot.
+          </div>
+          <div class="rule-card">
+            <h4>4. Winning the Pot</h4>
+            Win by being the last player standing after everyone else packs, or by having the highest 3-card hand at a <b>Show</b> or <b>Pot Limit</b> showdown.
+          </div>
+        </div>
+        <div class="rule-card" id="liveSettingsCard" style="margin-top:6px">
+          <h4>⚙️ Current Table Settings</h4>
+          <div id="liveSettingsText" style="color:var(--muted)">Join or create a room to see live table limits.</div>
+        </div>
+      </div>
+
+      <div data-pane="ranks" class="hidden">
+        <p style="margin-top:0;color:var(--muted)">Hands are ranked from highest (#1) to lowest (#6). Aces are high, except <b>A-2-3</b> is the 2nd-highest sequence.</p>
+        <div class="rank-row">
+          <div class="rank-info"><div class="rank-title"><span>#1</span>Trail (Three of a Kind)</div><div class="rank-desc">Three cards of the same rank. A-A-A is highest; 2-2-2 is lowest.</div></div>
+          <div class="mini-cards"><div class="c"><div>A</div><div>♠</div></div><div class="c r"><div>A</div><div>♥</div></div><div class="c r"><div>A</div><div>♦</div></div></div>
+        </div>
+        <div class="rank-row">
+          <div class="rank-info"><div class="rank-title"><span>#2</span>Pure Sequence (Straight Flush)</div><div class="rank-desc">Three consecutive cards of the same suit. Order: A-K-Q &gt; A-2-3 &gt; K-Q-J … &gt; 4-3-2.</div></div>
+          <div class="mini-cards"><div class="c"><div>A</div><div>♠</div></div><div class="c"><div>K</div><div>♠</div></div><div class="c"><div>Q</div><div>♠</div></div></div>
+        </div>
+        <div class="rank-row">
+          <div class="rank-info"><div class="rank-title"><span>#3</span>Sequence (Straight)</div><div class="rank-desc">Three consecutive cards of mixed suits. Same order: A-K-Q &gt; A-2-3 &gt; K-Q-J …</div></div>
+          <div class="mini-cards"><div class="c"><div>A</div><div>♠</div></div><div class="c r"><div>2</div><div>♥</div></div><div class="c"><div>3</div><div>♣</div></div></div>
+        </div>
+        <div class="rank-row">
+          <div class="rank-info"><div class="rank-title"><span>#4</span>Colour (Flush)</div><div class="rank-desc">Any three cards of the same suit. Ranked by highest card, then 2nd, then 3rd.</div></div>
+          <div class="mini-cards"><div class="c r"><div>A</div><div>♥</div></div><div class="c r"><div>9</div><div>♥</div></div><div class="c r"><div>4</div><div>♥</div></div></div>
+        </div>
+        <div class="rank-row">
+          <div class="rank-info"><div class="rank-title"><span>#5</span>Pair</div><div class="rank-desc">Two cards of the same rank. Higher pair wins; ties broken by the 3rd kicker card.</div></div>
+          <div class="mini-cards"><div class="c"><div>K</div><div>♠</div></div><div class="c r"><div>K</div><div>♦</div></div><div class="c"><div>7</div><div>♣</div></div></div>
+        </div>
+        <div class="rank-row">
+          <div class="rank-info"><div class="rank-title"><span>#6</span>High Card</div><div class="rank-desc">None of the above. Highest card wins (ties broken by 2nd and 3rd cards).</div></div>
+          <div class="mini-cards"><div class="c"><div>A</div><div>♣</div></div><div class="c r"><div>J</div><div>♦</div></div><div class="c"><div>6</div><div>♠</div></div></div>
+        </div>
+      </div>
+
+      <div data-pane="betting" class="hidden">
+        <table class="stake-table">
+          <thead><tr><th>Player Status</th><th>Call (Blind / Chaal)</th><th>Raise (Doubles Stake)</th></tr></thead>
+          <tbody>
+            <tr><td><b>Blind</b> (cards hidden)</td><td><b>1×</b> current stake</td><td><b>2×</b> current stake</td></tr>
+            <tr><td><b>Seen</b> (cards viewed)</td><td><b>2×</b> current stake</td><td><b>4×</b> current stake</td></tr>
+          </tbody>
+        </table>
+        <div class="rule-grid" style="margin-top:12px">
+          <div class="rule-card">
+            <h4>🤝 Side Show (3+ players)</h4>
+            Available when <b>both you and the previous active player are Seen</b>. You pay your Chaal to ask. They can <b>Accept</b> or <b>Deny</b>. If accepted, cards are compared privately: loser packs, and on a <b>tie, the requester packs</b>.
+          </div>
+          <div class="rule-card">
+            <h4>👁️ Show (2 players left)</h4>
+            Pay your current bet (1× if Blind, 2× if Seen) to reveal both hands. Higher hand wins the pot. On a <b>tie, the player who asked for Show loses</b>.
+          </div>
+          <div class="rule-card">
+            <h4>💥 Pot Limit</h4>
+            If a Pot Limit is set and the pot reaches it, an automatic <b>showdown</b> of all remaining players happens immediately. Tied hands split the pot!
+          </div>
+          <div class="rule-card">
+            <h4>⚖️ Raises &amp; Max Stake</h4>
+            A Raise doubles the table stake for everyone, up to the room's <b>Max Stake</b>. Once Max Stake is reached, players can only call, show, or pack.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="toast" class="hidden"></div>
@@ -165,7 +327,10 @@
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const RANK = {11:'J',12:'Q',13:'K',14:'A'}; const SUIT = {S:'♠',H:'♥',D:'♦',C:'♣'};
-  let ws, state = null, offset = 0, retry = 0, wantResume = !!localStorage.getItem('tp_token');
+  const SELF_EMOJIS = ['😂','😎','😱','🔥','😭','🤑','🤔','👏','🫡','💀'];
+  const THROW_EMOJIS = ['🍅','🥚','💩','🤡','🎉','💰','👑','❤️'];
+  const MESSY_EMOJIS = new Set(['🍅','🥚','💩','🤡']);
+  let ws, state = null, offset = 0, retry = 0, wantResume = !!localStorage.getItem('tp_token'), throwTarget = null;
 
   // Key from invite link (#key=...) – never sent to server in URL
   const hk = new URLSearchParams(location.hash.slice(1)).get('key');
@@ -183,6 +348,7 @@
     ws.onclose = () => { $('conn').textContent='● reconnecting…'; $('conn').style.color='#e5484d'; setTimeout(connect, Math.min(8000, 500 * 2 ** retry++)); };
     ws.onmessage = (e) => { const m = JSON.parse(e.data);
       if (m.type==='state'){ state=m; offset=m.now-Date.now(); show('game'); render(); }
+      else if (m.type==='react'){ playReaction(m); }
       else if (m.type==='joined'){ localStorage.setItem('tp_token', m.token); wantResume = true; }
       else if (m.type==='resumeFailed'){ localStorage.removeItem('tp_token'); wantResume=false; show('landing'); }
       else if (m.type==='kicked' || m.type==='left'){ localStorage.removeItem('tp_token'); wantResume=false; state=null; show('landing'); if (m.msg) toast(m.msg); }
@@ -196,7 +362,123 @@
   $('createBtn').onclick = () => { const name=$('cName').value.trim(); localStorage.setItem('tp_name', name);
     send({type:'create', name, hostPassword:$('cPass').value, settings:{boot:$('cBoot').value,startChips:$('cStart').value,maxStake:$('cMax').value,potLimit:$('cPot').value,turnSeconds:$('cTimer').value}}); };
   $('leaveBtn').onclick = () => { if (confirm('Leave the table? Your seat and chips will be released.')) act('leave'); };
-  $('rulesBtn').onclick = () => $('rules').classList.toggle('hidden');
+  function openRules(){
+    if (state && state.room){
+      const st = state.room.settings;
+      $('liveSettingsText').innerHTML = `Boot: <b>${st.boot}</b> · Max Stake: <b>${st.maxStake}</b> · Pot Limit: <b>${st.potLimit ? st.potLimit : 'Off'}</b> · Turn Timer: <b>${st.turnSeconds ? st.turnSeconds + 's' : 'Off'}</b>`;
+    } else {
+      $('liveSettingsText').textContent = 'Join or create a room to see live table limits.';
+    }
+    $('rulesModal').classList.remove('hidden');
+  }
+  function closeRules(){ $('rulesModal').classList.add('hidden'); }
+  $('rulesBtn').onclick = openRules;
+  $('landingRulesBtn').onclick = openRules;
+  $('rulesClose').onclick = closeRules;
+  $('rulesModal').onclick = (e) => { if (e.target === $('rulesModal')) closeRules(); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ closeRules(); hideThrowMenu(); } });
+  $('rulesTabs').querySelectorAll('.tab').forEach(btn => {
+    btn.onclick = () => {
+      $('rulesTabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === btn));
+      const tab = btn.dataset.tab;
+      $('rulesBody').querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== tab));
+    };
+  });
+
+  // Reaction bar & throw menu setup
+  const rb = $('reactBar');
+  SELF_EMOJIS.forEach(em => {
+    const b = el('button', 'react-btn', em);
+    b.title = 'Show expression';
+    b.onclick = () => act('react', { emoji: em });
+    rb.append(b);
+  });
+  rb.append(el('span', 'react-hint', 'Click any player to throw 🍅'));
+
+  const tg = $('throwGrid');
+  THROW_EMOJIS.forEach(em => {
+    const b = el('button', 'throw-opt', em);
+    b.onclick = (e) => {
+      e.stopPropagation();
+      if (throwTarget) act('react', { emoji: em, to: throwTarget });
+      hideThrowMenu();
+    };
+    tg.append(b);
+  });
+  function hideThrowMenu(){ throwTarget = null; $('throwMenu').classList.add('hidden'); }
+  function openThrowMenu(p, seatEl){
+    throwTarget = p.id;
+    $('throwMenuTitle').textContent = `Throw at ${p.name}`;
+    const menu = $('throwMenu');
+    menu.style.left = seatEl.style.left;
+    menu.style.top = seatEl.style.top;
+    menu.classList.remove('hidden');
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#throwMenu') && !e.target.closest('.seat.other')) hideThrowMenu();
+  });
+
+  function seatPos(pid){
+    const seat = $('tableWrap').querySelector(`.seat[data-pid="${pid}"]`);
+    if (!seat) return null;
+    return { el: seat, x: seat.offsetLeft, y: seat.offsetTop };
+  }
+  function playReaction(m){
+    const wrap = $('tableWrap');
+    if (!wrap || $('game').classList.contains('hidden')) return;
+    const fromPos = seatPos(m.from);
+    if (!m.to){
+      if (!fromPos) return;
+      const f = el('div', 'react-float', m.emoji);
+      f.style.left = fromPos.x + 'px';
+      f.style.top = (fromPos.y - 38) + 'px';
+      wrap.append(f);
+      setTimeout(() => f.remove(), 2150);
+      return;
+    }
+    const toPos = seatPos(m.to);
+    if (!toPos) return;
+    const startX = fromPos ? fromPos.x : wrap.clientWidth / 2;
+    const startY = fromPos ? fromPos.y : wrap.clientHeight / 2;
+    const endX = toPos.x, endY = toPos.y;
+    const proj = el('div', 'throw-proj', m.emoji);
+    proj.style.left = startX + 'px';
+    proj.style.top = startY + 'px';
+    wrap.append(proj);
+
+    const dur = 500, t0 = performance.now();
+    function step(now){
+      const t = Math.min(1, (now - t0) / dur);
+      const x = startX + (endX - startX) * t;
+      const arc = -72 * 4 * t * (1 - t);
+      const y = startY + (endY - startY) * t + arc;
+      const rot = t * 540;
+      proj.style.left = x + 'px';
+      proj.style.top = y + 'px';
+      proj.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${1 + 0.35 * Math.sin(t * Math.PI)})`;
+      if (t < 1) return requestAnimationFrame(step);
+      proj.remove();
+      const targetSeat = seatPos(m.to);
+      const ix = targetSeat ? targetSeat.x : endX, iy = targetSeat ? targetSeat.y : endY;
+      const isMessy = MESSY_EMOJIS.has(m.emoji);
+      const ring = el('div', 'splat-ring' + (isMessy ? '' : ' good'));
+      ring.style.left = ix + 'px'; ring.style.top = iy + 'px';
+      wrap.append(ring);
+      setTimeout(() => ring.remove(), 700);
+      if (targetSeat && isMessy){
+        targetSeat.el.classList.remove('hit-splat');
+        void targetSeat.el.offsetWidth;
+        targetSeat.el.classList.add('hit-splat');
+      }
+      const fromPlayer = state && state.players.find(p => p.id === m.from);
+      const imp = el('div', 'react-impact');
+      imp.style.left = ix + 'px'; imp.style.top = (iy - 10) + 'px';
+      imp.append(el('div', 'em', m.emoji), el('div', 'who', `${fromPlayer ? fromPlayer.name : '?'} →`));
+      wrap.append(imp);
+      setTimeout(() => imp.remove(), 1850);
+    }
+    requestAnimationFrame(step);
+  }
   $('chatSend').onclick = () => { const v=$('chatIn').value.trim(); if(v){ act('chat',{text:v}); $('chatIn').value=''; } };
   $('chatIn').onkeydown = (e) => { if (e.key==='Enter') $('chatSend').onclick(); };
   $('copyLink').onclick = () => { navigator.clipboard.writeText(location.origin + '/#key=' + state.room.key).then(()=>toast('Invite link copied – share it privately')); };
@@ -219,10 +501,36 @@
     const wrap = $('tableWrap'); wrap.querySelectorAll('.seat').forEach(n=>n.remove());
     const n = s.players.length, myIdx = Math.max(0, s.players.findIndex(p=>p.id===s.you));
     const winners = g && g.results ? g.results.winners : [];
+    const turnPlayer = g && g.phase==='betting' ? s.players.find(p=>p.isTurn) : null;
+    const tc = $('turnChip');
+    if (turnPlayer){
+      const isMe = turnPlayer.id === s.you;
+      tc.className = 'turn-chip' + (isMe ? ' my' : '');
+      tc.textContent = g.sideShow
+        ? (isMe ? '🤝 YOUR REPLY — Side Show!' : `🤝 ${turnPlayer.name} replying…`)
+        : (isMe ? '⚡ YOUR CHANCE!' : `▶ ${turnPlayer.name}'s chance`);
+    } else {
+      tc.className = 'turn-chip hidden';
+    }
+    $('mineBox').classList.toggle('my-turn', !!(me && me.isTurn));
+
     s.players.forEach((p,i) => {
       const a = Math.PI/2 + ((i - myIdx) / n) * 2*Math.PI;
-      const seat = el('div','seat'); seat.style.left = (50 + 42*Math.cos(a)) + '%'; seat.style.top = (50 + 40*Math.sin(a)) + '%';
-      if (p.isTurn) seat.classList.add('turn'); if (p.folded) seat.classList.add('folded'); if (p.id===s.you) seat.classList.add('me');
+      const seat = el('div','seat'); seat.dataset.pid = p.id;
+      seat.style.left = (50 + 42*Math.cos(a)) + '%'; seat.style.top = (50 + 40*Math.sin(a)) + '%';
+      if (p.isTurn){
+        seat.classList.add('turn');
+        const badgeTxt = (g && g.sideShow) ? (p.id===s.you ? '🤝 YOUR REPLY' : '🤝 REPLY') : (p.id===s.you ? '⚡ YOUR TURN' : '▶ CHANCE');
+        seat.append(el('div', 'turn-badge' + (p.id===s.you ? ' me-turn' : ''), badgeTxt));
+      }
+      if (p.folded) seat.classList.add('folded');
+      if (p.id===s.you) seat.classList.add('me');
+      else {
+        seat.classList.add('other');
+        seat.title = `Click to throw an emoji at ${p.name}`;
+        seat.append(el('span', 'throw-hint', '🍅'));
+        seat.onclick = (e) => { e.stopPropagation(); openThrowMenu(p, seat); };
+      }
       if (winners.includes(p.id)) seat.classList.add('winner');
       const nm = el('div','nm', p.name); seat.append(nm);
       const tags = el('div'); if (p.isDealer) tags.append(el('span','tag d','D')); if (p.isHost) tags.append(el('span','tag h','HOST'));
@@ -233,6 +541,9 @@
       seat.append(tags);
       if (p.inHand && p.id!==s.you){ const cs=el('div','cards'); (p.cards||[null,null,null]).forEach(c=>cs.append(cardEl(c))); seat.append(cs); if(p.handName) seat.append(el('div','handname',p.handName)); }
       seat.append(el('div','meta', `${p.chips} chips` + (p.contributed?` · in ${p.contributed}`:'')));
+      if (p.isTurn && g && g.deadline){
+        const st = el('div','seat-timer'); st.append(el('div','seat-timer-fill')); seat.append(st);
+      }
       wrap.append(seat);
     });
 
@@ -282,8 +593,23 @@
     if (atBottom) ch.scrollTop = ch.scrollHeight;
   }
 
-  setInterval(()=>{ const g = state && state.game; const t=$('timer');
-    if (g && g.deadline){ const left=Math.max(0, Math.ceil((g.deadline - (Date.now()+offset))/1000)); t.textContent = `⏱ ${left}s`; } else t.textContent=''; }, 250);
+  setInterval(()=>{ const g = state && state.game; const t=$('timer'); const bar=$('timerBar'); const fill=$('timerBarFill');
+    if (g && g.deadline){
+      const leftMs = Math.max(0, g.deadline - (Date.now()+offset));
+      const left = Math.ceil(leftMs/1000);
+      const total = (state.room && state.room.settings && state.room.settings.turnSeconds) || 60;
+      const pct = Math.max(0, Math.min(100, (leftMs / (total * 1000)) * 100));
+      t.textContent = `⏱ ${left}s`;
+      bar.classList.remove('hidden');
+      fill.style.width = pct + '%';
+      fill.classList.toggle('low', left <= 10);
+      const seatFill = $('tableWrap').querySelector('.seat.turn .seat-timer-fill');
+      if (seatFill){ seatFill.style.width = pct + '%'; seatFill.classList.toggle('low', left <= 10); }
+    } else {
+      t.textContent = '';
+      bar.classList.add('hidden');
+    }
+  }, 250);
 
   connect();
 })();

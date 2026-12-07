@@ -18,6 +18,7 @@ if (HOST_PASSWORD.length < 8) {
 const MAX_PLAYERS = 8;
 const ROOM_IDLE_MS = 24 * 3600 * 1000;
 const MAX_MSG_BYTES = 8 * 1024;
+const REACT_EMOJIS = new Set(['😂', '😎', '😱', '🔥', '😭', '🤑', '🤔', '👏', '🫡', '💀', '🍅', '🥚', '🎉', '💰', '👑', '🤡', '❤️', '💩']);
 
 /* ----------------------------- HTTP ----------------------------- */
 const INDEX = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
@@ -320,6 +321,18 @@ function handleAction(room, p, m) {
       const text = String(m.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); if (!text) return;
       room.chat.push({ t: Date.now(), name: p.name, text }); if (room.chat.length > 60) room.chat.shift(); return;
     }
+    case 'react': {
+      const now = Date.now();
+      if (p.lastReact && now - p.lastReact < 800) return;
+      const emoji = String(m.emoji || '').trim();
+      if (!REACT_EMOJIS.has(emoji)) return;
+      const target = m.to ? getP(room, m.to) : null;
+      if (m.to && !target) return;
+      p.lastReact = now;
+      const evt = { type: 'react', from: pid, to: target ? target.id : null, emoji };
+      for (const pl of room.players) if (pl.ws && pl.connected) pl.ws.send(evt);
+      return;
+    }
     case 'leave': return removePlayer(room, pid, null);
   }
   // Host controls
@@ -474,6 +487,7 @@ function onMessage(ws, m) {
     room.lastActive = now;
     handleAction(room, p, m);
     if (m.action === 'leave') ws.send({ type: 'left' });
+    if (m.action === 'react') return;
     return broadcast(room);
   }
 }
