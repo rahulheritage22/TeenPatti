@@ -18,7 +18,6 @@ if (HOST_PASSWORD.length < 8) {
 const MAX_PLAYERS = 8;
 const ROOM_IDLE_MS = 24 * 3600 * 1000;
 const MAX_MSG_BYTES = 8 * 1024;
-const REACT_EMOJIS = new Set(['😂', '😎', '😱', '🔥', '😭', '🤑', '🤔', '👏', '🫡', '💀', '🍅', '🥚', '🎉', '💰', '👑', '🤡', '❤️', '💩']);
 
 /* ----------------------------- HTTP ----------------------------- */
 const INDEX = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
@@ -215,9 +214,15 @@ setInterval(() => { const now = Date.now(); for (const r of rooms.values()) if (
 
 /* ----------------------------- Game ----------------------------- */
 const activeIds = (g) => g.order.filter((id) => !g.folded[id]);
+const bettingIds = (g) => g.order.filter((id) => !g.folded[id] && !g.allIn[id]);
 function stepActive(g, pid, dir) {
   const n = g.order.length, i = g.order.indexOf(pid);
   for (let k = 1; k <= n; k++) { const id = g.order[(i + dir * k + n * k) % n]; if (!g.folded[id]) return id; }
+  return null;
+}
+function stepBetting(g, pid, dir) {
+  const n = g.order.length, i = g.order.indexOf(pid);
+  for (let k = 1; k <= n; k++) { const id = g.order[(i + dir * k + n * k) % n]; if (!g.folded[id] && !g.allIn[id]) return id; }
   return null;
 }
 const pname = (room, id) => (room.players.find((p) => p.id === id) || { name: '?' }).name;
@@ -234,7 +239,7 @@ function startHand(room) {
   const first = eligible[(room.handCount + 1) % n];
   const deck = newDeck();
   const g = {
-    handNo: room.handCount, order: eligible.map((p) => p.id), hands: {}, seen: {}, folded: {}, contributed: {},
+    handNo: room.handCount, order: eligible.map((p) => p.id), hands: {}, seen: {}, folded: {}, allIn: {}, contributed: {},
     pot: 0, stake: s.boot, dealerPid: dealer.id, turnPid: first.id, phase: 'betting',
     sideShow: null, revealed: [], privateSeen: {}, results: null, deadline: 0,
   };
@@ -243,7 +248,11 @@ function startHand(room) {
   addLog(room, `Hand #${g.handNo} dealt to ${n} players. Boot ${s.boot}, pot ${g.pot}.`);
   armTimer(room);
 }
-function pay(room, g, pid, amt) { const p = getP(room, pid); p.chips -= amt; g.pot += amt; g.contributed[pid] = (g.contributed[pid] || 0) + amt; }
+function pay(room, g, pid, amt) {
+  const p = getP(room, pid); p.chips -= amt; g.pot += amt;
+  g.contributed[pid] = (g.contributed[pid] || 0) + amt;
+  if (p.chips <= 0) g.allIn[pid] = true;
+}
 function armTimer(room) {
   clearTimeout(room.timer); const g = room.game; const secs = room.settings.turnSeconds;
   if (!g || g.phase !== 'betting' || !secs) { if (g) g.deadline = 0; return; }
@@ -260,8 +269,9 @@ function advance(room, fromPid) {
   const act = activeIds(g);
   if (act.length === 1) return endHand(room, act, 'Everyone else packed');
   const lim = room.settings.potLimit;
-  if (lim && g.pot >= lim) return potLimitShow(room);
-  g.turnPid = stepActive(g, fromPid, 1);
+  if (lim && g.pot >= lim) return settleShowdown(room, 'Pot limit reached – showdown');
+  if (bettingIds(g).length <= 1) return settleShowdown(room, 'All-in showdown');
+  g.turnPid = stepBetting(g, fromPid, 1);
   armTimer(room);
 }
 function foldPlayer(room, pid, msg) {
@@ -273,12 +283,45 @@ function foldPlayer(room, pid, msg) {
   if (g.turnPid === pid) return advance(room, pid);
   const act = activeIds(g); if (act.length === 1) endHand(room, act, 'Everyone else packed');
 }
-function potLimitShow(room) {
+function settleShowdown(room, reason, tieRequesterId = null) {
   const g = room.game; const act = activeIds(g);
-  let best = [act[0]];
-  for (const id of act.slice(1)) { const c = compareHands(g.hands[id], g.hands[best[0]]); if (c > 0) best = [id]; else if (c === 0) best.push(id); }
   g.revealed = act.slice();
-  endHand(room, best, `Pot limit reached – showdown`);
+  const levels = [...new Set(act.map((id) => g.contributed[id] || 0).filter((v) => v > 0))].sort((a, b) => a - b);
+  if (!levels.length) return endHand(room, act, reason);
+  const maxLvl = levels[levels.length - 1];
+  const amounts = {};
+  let prev = 0;
+  for (const lvl of levels) {
+    let layerPot = 0;
+    for (const id of g.order) {
+      const c = g.contributed[id] || 0;
+      if (c > prev) layerPot += Math.min(c, lvl) - prev;
+      if (lvl === maxLvl && c > maxLvl) layerPot += c - maxLvl;
+    }
+    if (!layerPot) { prev = lvl; continue; }
+    const elig = act.filter((id) => (g.contributed[id] || 0) >= lvl);
+    let best = [elig[0]];
+    for (const id of elig.slice(1)) {
+      const cmp = compareHands(g.hands[id], g.hands[best[0]]);
+      if (cmp > 0) best = [id];
+      else if (cmp === 0) best.push(id);
+    }
+    if (tieRequesterId && best.length === 2 && best.includes(tieRequesterId)) {
+      best = [best.find((id) => id !== tieRequesterId)];
+    }
+    const share = Math.floor(layerPot / best.length); let rem = layerPot - share * best.length;
+    for (const id of best) {
+      amounts[id] = (amounts[id] || 0) + share + (rem-- > 0 ? 1 : 0);
+    }
+    prev = lvl;
+  }
+  clearTimeout(room.timer);
+  const winners = Object.keys(amounts);
+  for (const id of winners) { const p = getP(room, id); if (p) p.chips += amounts[id]; }
+  g.phase = 'ended'; g.deadline = 0; g.sideShow = null;
+  g.results = { winners, reason, amounts };
+  const desc = winners.map((id) => `${pname(room, id)} (+${amounts[id]}, ${evaluate(g.hands[id]).name})`).join(' & ');
+  addLog(room, `${reason}. Winner: ${desc}`);
 }
 function endHand(room, winners, reason) {
   const g = room.game; clearTimeout(room.timer);
@@ -321,18 +364,6 @@ function handleAction(room, p, m) {
       const text = String(m.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); if (!text) return;
       room.chat.push({ t: Date.now(), name: p.name, text }); if (room.chat.length > 60) room.chat.shift(); return;
     }
-    case 'react': {
-      const now = Date.now();
-      if (p.lastReact && now - p.lastReact < 800) return;
-      const emoji = String(m.emoji || '').trim();
-      if (!REACT_EMOJIS.has(emoji)) return;
-      const target = m.to ? getP(room, m.to) : null;
-      if (m.to && !target) return;
-      p.lastReact = now;
-      const evt = { type: 'react', from: pid, to: target ? target.id : null, emoji };
-      for (const pl of room.players) if (pl.ws && pl.connected) pl.ws.send(evt);
-      return;
-    }
     case 'leave': return removePlayer(room, pid, null);
   }
   // Host controls
@@ -373,26 +404,32 @@ function handleAction(room, p, m) {
       const raise = !!m.raise;
       if (raise && g.stake * 2 > room.settings.maxStake) return err('Stake limit reached – cannot raise.');
       const amt = raise ? base * 2 : base;
-      if (p.chips < amt) return err('Not enough chips. Pack, or ask the host for chips.');
+      if (p.chips < amt) return err('Not enough chips. Go All-In or Pack.');
       pay(room, g, pid, amt); if (raise) g.stake *= 2;
       addLog(room, `${p.name} ${g.seen[pid] ? 'chaal' : 'blind'} ${amt}${raise ? ' (raise)' : ''}`);
+      return advance(room, pid);
+    }
+    case 'allIn': {
+      if (p.chips <= 0) return err('No chips left.');
+      const amt = Math.min(base, p.chips);
+      pay(room, g, pid, amt);
+      addLog(room, `${p.name} went ALL-IN (${amt})`);
       return advance(room, pid);
     }
     case 'show': {
       const act = activeIds(g);
       if (act.length !== 2) return err('Show is only allowed when 2 players remain.');
-      if (p.chips < base) return err('Not enough chips for show.');
-      pay(room, g, pid, base);
-      const other = act.find((id) => id !== pid);
-      g.revealed = [pid, other];
-      const c = compareHands(g.hands[pid], g.hands[other]);
-      addLog(room, `${p.name} asked for show (${base})`);
-      return endHand(room, [c > 0 ? pid : other], 'Show');
+      if (p.chips <= 0) return err('Not enough chips for show.');
+      const amt = Math.min(base, p.chips);
+      pay(room, g, pid, amt);
+      addLog(room, `${p.name} asked for show (${amt}${amt < base ? ', all-in' : ''})`);
+      return settleShowdown(room, amt < base ? 'Show (All-In)' : 'Show', pid);
     }
     case 'sideShow': {
       const act = activeIds(g);
-      const prev = stepActive(g, pid, -1);
+      const prev = stepBetting(g, pid, -1);
       if (act.length < 3) return err('Use Show when only 2 players remain.');
+      if (!prev || prev === pid) return err('No eligible player for side show.');
       if (!g.seen[pid] || !g.seen[prev]) return err('Side show needs both you and the previous player to have seen cards.');
       if (p.chips < base) return err('Not enough chips.');
       pay(room, g, pid, base);
@@ -415,7 +452,7 @@ function view(room, pid) {
     }
     return {
       id: p.id, name: p.name, chips: p.chips, net: p.chips - p.buyIn, connected: p.connected, isHost: p.id === room.hostId,
-      inHand, folded: inHand && !!g.folded[p.id], seen: inHand && !!g.seen[p.id], contributed: inHand ? g.contributed[p.id] || 0 : 0,
+      inHand, folded: inHand && !!g.folded[p.id], allIn: inHand && !!g.allIn[p.id], seen: inHand && !!g.seen[p.id], contributed: inHand ? g.contributed[p.id] || 0 : 0,
       isDealer: !!(g && g.dealerPid === p.id), isTurn: !!(g && g.phase === 'betting' && (g.sideShow ? g.sideShow.to : g.turnPid) === p.id),
       cards, handName,
     };
@@ -428,12 +465,17 @@ function view(room, pid) {
       if (!g.seen[pid] && !g.sideShow) actions.see = true;
       if (g.sideShow && g.sideShow.to === pid) actions.sideShowReply = true;
       if (!g.sideShow && g.turnPid === pid) {
-        const base = chaal(g, pid), act = activeIds(g), prev = stepActive(g, pid, -1);
+        const base = chaal(g, pid), act = activeIds(g), prev = stepBetting(g, pid, -1);
         actions.pack = true;
-        actions.bet = { amount: base, label: g.seen[pid] ? 'Chaal' : 'Blind', ok: me.chips >= base };
-        if (g.stake * 2 <= room.settings.maxStake) actions.raise = { amount: base * 2, ok: me.chips >= base * 2 };
-        if (act.length === 2) actions.show = { amount: base, ok: me.chips >= base };
-        if (act.length >= 3 && g.seen[pid] && g.seen[prev]) actions.sideShow = { amount: base, with: pname(room, prev), ok: me.chips >= base };
+        if (me.chips > 0 && me.chips < base) {
+          actions.allIn = { amount: me.chips };
+          if (act.length === 2) actions.show = { amount: me.chips, ok: true };
+        } else {
+          actions.bet = { amount: base, label: g.seen[pid] ? 'Chaal' : 'Blind', ok: me.chips >= base };
+          if (g.stake * 2 <= room.settings.maxStake) actions.raise = { amount: base * 2, ok: me.chips >= base * 2 };
+          if (act.length === 2) actions.show = { amount: base, ok: me.chips >= base };
+          if (act.length >= 3 && prev && prev !== pid && g.seen[pid] && g.seen[prev]) actions.sideShow = { amount: base, with: pname(room, prev), ok: me.chips >= base };
+        }
       }
     }
   }
@@ -487,7 +529,6 @@ function onMessage(ws, m) {
     room.lastActive = now;
     handleAction(room, p, m);
     if (m.action === 'leave') ws.send({ type: 'left' });
-    if (m.action === 'react') return;
     return broadcast(room);
   }
 }

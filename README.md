@@ -10,16 +10,19 @@ $env:HOST_PASSWORD="pick-a-long-secret"; node server.js # Windows PowerShell
 ```
 Open http://localhost:3000 → "Host: create a new room".
 
-## Put it online so UK / US / India friends can join
-Use any Node host that supports WebSockets and gives you HTTPS (e.g. Render, Railway, Fly.io):
-1. Push this folder to a **private** GitHub/GitLab repo.
-2. Create a new *Web Service* from the repo.
-3. Build command: *(none)* · Start command: `node server.js`
-4. Add environment variable `HOST_PASSWORD` = a long secret (only you need it).
-5. Deploy and open the https URL you're given.
+## Deploy for free
+Render's free web service is the easiest fit for this app: it runs the existing Node.js server, supports WebSockets, and provides HTTPS. The included [`render.yaml`](./render.yaml) configures the service.
 
-The game is turn-based, so it plays fine for everyone wherever the server is.
-Rooms are kept in memory. If the server restarts or sleeps, start a new room.
+1. Push this folder to a GitHub repository (private is recommended).
+2. In the [Render Dashboard](https://dashboard.render.com/), create a **Blueprint** and connect that repository.
+3. Before the first deploy, add `HOST_PASSWORD` in the service's **Environment** settings. Use a secret of at least 8 characters; do not put it in `render.yaml` or commit it.
+4. Deploy, then open the `onrender.com` URL. Create a room and test joining it from another browser/device.
+
+The app already reads Render's `PORT` environment variable and serves its health check at `/healthz`. No Cloudflare setup or code rewrite is needed.
+
+**Free-tier limitations:** Render spins a free service down after 15 minutes without inbound traffic. It can take about a minute to wake up. Room/game state is only in memory, so rooms are lost when the service sleeps, restarts, or redeploys; start a new room afterward. Free services also have a monthly instance-hour allowance, so this is suitable for casual play, not guaranteed always-on hosting.
+
+The game is turn-based and works for friends in different regions. For always-on play or persistent rooms, use a paid instance and add persistent/shared storage; the current in-memory room state cannot survive restarts.
 
 ## How privacy works
 | Layer | What it does |

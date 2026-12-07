@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: teen-patti-private
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST_PASSWORD
+        sync: false
